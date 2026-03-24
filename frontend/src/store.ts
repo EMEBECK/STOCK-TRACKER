@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import axios from 'axios';
+import * as api from './api';
 
 export interface InventoryItem {
   id: string;
@@ -74,8 +74,8 @@ export const useStore = create<AppState>((set, get) => ({
   loadItems: async (search = '', status = '') => {
     set({ loading: true, error: null });
     try {
-      const { data } = await axios.get('/api/v1/inventory', { params: { search, status } });
-      set({ items: data.data, loading: false });
+      const data = await api.fetchInventory(search, status);
+      set({ items: data, loading: false });
     } catch (error: any) {
       set({ error: error.message || 'Failed to fetch inventory', loading: false });
     }
@@ -83,50 +83,50 @@ export const useStore = create<AppState>((set, get) => ({
   loadItem: async (id: string) => {
     set({ loading: true, error: null });
     try {
-      const { data } = await axios.get(`/api/v1/inventory/${id}`);
-      set({ selectedItem: data.data, loading: false });
+      const data = await api.getItemById(id);
+      set({ selectedItem: data, loading: false });
     } catch (error: any) {
       set({ error: error.message || 'Failed to fetch item', loading: false });
     }
   },
   loadCategories: async () => {
     try {
-      const { data } = await axios.get('/api/v1/inventory/categories');
-      set({ categories: data.data });
+      const data = await api.fetchCategories();
+      set({ categories: data });
     } catch (error: any) {
       console.error('Failed to load categories', error);
     }
   },
   addItem: async (item) => {
     try {
-      await axios.post('/api/v1/inventory', item);
+      await api.createItem(item);
       await get().loadItems();
     } catch (error: any) {
-      const msg = error.response?.data?.error || error.message;
+      const msg = error.message;
       set({ error: msg });
       throw new Error(msg);
     }
   },
   updateItem: async (id, metadata) => {
     try {
-      await axios.put(`/api/v1/inventory/${id}`, metadata);
+      await api.updateItem(id, metadata);
       await get().loadItems();
       if (get().selectedItem?.id === id) await get().loadItem(id);
     } catch (error: any) {
-      const msg = error.response?.data?.error || error.message;
+      const msg = error.message;
       set({ error: msg });
       throw new Error(msg);
     }
   },
   adjustStock: async (id, change_amount, update_type, reason, price_per_unit, total_amount) => {
     try {
-      await axios.post(`/api/v1/inventory/${id}/stock`, { 
+      await api.updateStock(id, { 
         change_amount, update_type, reason, price_per_unit, total_amount 
       });
       await get().loadItems();
       if (get().selectedItem?.id === id) await get().loadItem(id);
     } catch (error: any) {
-      const msg = error.response?.data?.error || error.message;
+      const msg = error.message;
       set({ error: msg });
       throw new Error(msg);
     }
@@ -142,11 +142,10 @@ export const useStore = create<AppState>((set, get) => ({
   },
   changePassword: async (current, next) => {
     try {
-      const { changePassword: changePasswordApi } = await import('./api');
-      const result = await changePasswordApi(current, next);
-      if (!result.success) throw new Error(result.error);
+      const result = await api.changePassword(current, next);
+      if (!result.success) throw new Error('Failed to update password');
     } catch (error: any) {
-      const msg = error.response?.data?.error || error.message;
+      const msg = error.message;
       set({ error: msg });
       throw new Error(msg);
     }
