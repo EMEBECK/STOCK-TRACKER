@@ -1,8 +1,12 @@
 {
-  "name": "inventory-tracker",
-  "version": "1.0.0",
+  "name": "stock-tracker-monorepo",
+  "private": true,
+  "workspaces": [
+    "frontend"
+  ],
   "scripts": {
-    "build": "cd frontend && npm install && npm run build",
-    "install:all": "cd frontend && npm install && cd ../backend && npm install"
+    "dev": "npm run dev -w frontend",
+    "build": "npm run build -w frontend",
+    "lint": "npm run lint -w frontend"
   }
 }
